@@ -1,0 +1,21 @@
+name: wechat-collector
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+    - loguru>=0.7.3
+    - pydantic-settings>=2.7.0
+    - httpx>=0.28.0
+    - watchdog>=6.0.0
+    - pystray>=0.19.5
+    - Pillow>=11.0.0
+    - pycryptodome>=3.21.0
+    - fastapi>=0.115.0
+    - uvicorn>=0.34.0
+    - pytest>=8.3.0
+    - pytest-asyncio>=0.25.0
+    - ruff>=0.9.0
+    - pyinstaller>=6.12.0
