@@ -14,6 +14,7 @@ Thumbs.db
 ~$*
 .idea/
 .ruff_cache/
+.pytest_cache/
 .claude/
 *.db-journal
 .DS_Store

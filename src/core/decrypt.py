@@ -163,7 +163,10 @@ def try_decrypt_with_keys(
             iv = hashlib.md5(salt + (0).to_bytes(4, "little")).digest()
             cipher = AES.new(actual_key, AES.MODE_CBC, iv=iv)
             plain = cipher.decrypt(page_data)
-            unpad(plain, AES.block_size)
+            try:
+                unpad(plain, AES.block_size)
+            except ValueError:
+                pass  # page may not have PKCS7 padding (PAGE_SIZE is block-aligned)
 
             if plain[:16] == b"SQLite format 3\x00":
                 logger.info(f"Key found! Full decrypt with key len={len(key)}")

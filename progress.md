@@ -25,11 +25,6 @@
 - 微信版本: 仅支持 4.x 新版加密
 - Web 管理面板: MVP 跳过，Phase 5 仅做系统托盘，面板后移到 Phase 6
 
-### Next Steps
-
-- ~~开始 Phase 1: 项目基础设施搭建~~ 已完成
-- ~~调研 WeChatMsg 解密模块代码结构~~ 已实现，待实测验证解密算法
-
 ---
 
 ## Session 2 — 2026-05-26
@@ -41,31 +36,13 @@
 
 ### Completed
 
-- [x] Phase 1: 项目基础设施
-  - [x] 目录结构 (src/core/, src/sync/, src/storage/, src/ui/, src/utils/)
-  - [x] pyproject.toml 依赖配置
-  - [x] utils/logger.py — loguru 日志模块
-  - [x] utils/platform.py — 平台判断 + 微信路径
-  - [x] storage/config.py — pydantic-settings 配置管理
-  - [x] main.py 入口骨架 + multiprocessing 生命周期
-- [x] Phase 2: 核心引擎 — 发现与解密
-  - [x] core/discover.py — 微信账号发现 + ChatMsg.db 路径扫描
-  - [x] core/decrypt.py — AES 页级解密引擎 + 密钥派生
-  - [x] core/reader.py — 解密后 SQLite 只读接口
-- [x] Phase 3: 核心引擎 — 解析
-  - [x] core/parser.py — 微信支付消息正则解析 + 多模板兼容
-- [x] Phase 4: 同步引擎
-  - [x] sync/engine.py — rowid 增量游标 + 定时轮询 + 历史回溯
-  - [x] sync/monitor.py — watchdog 文件监控 (ChatMsg.db on_modified)
-  - [x] sync/pusher.py — HTTP 批量推送 + 指数退避重试
-  - [x] storage/cache.py — SQLite 去重缓存 + 重试队列
-- [x] Phase 5: 系统托盘
-  - [x] ui/tray_icon.py — pystray 托盘图标 + 状态颜色 + 菜单
-- [x] Phase 7: 健康检查
-  - [x] core/health.py — 微信进程检测 + DB 可读性 + 网络连通性
-- [x] Phase 8: 打包
-  - [x] wechat-collector.spec — PyInstaller 配置
-  - [x] .gitignore + .env.example
+- [x] Phase 1: 项目基础设施 (6/6)
+- [x] Phase 2: 核心引擎 — 发现与解密 (3/5, 待验证 2 项)
+- [x] Phase 3: 核心引擎 — 解析 (2/4, 待验证 2 项)
+- [x] Phase 4: 同步引擎 (4/5, 待测试)
+- [x] Phase 5: 系统托盘 (1/1)
+- [x] Phase 7: 健康检查 (1/1)
+- [x] Phase 8: 打包配置 (1/3, 待验证 2 项)
 - [x] src/app.py — 应用编排器，串联所有模块
 
 ### Skipped
@@ -73,34 +50,44 @@
 - Phase 6: Web 管理面板（按计划 MVP 后移）
 - Phase 9: 文档（后续补充）
 
-### Pending Verification
+---
 
-- decrypt.py 密钥派生算法需配合实际微信版本调试
-- parser.py 正则模板需用实际支付消息验证
-- PyInstaller 打包需在目标平台测试
-
-### Next Steps
-
-- 用户自行调试解密模块和解析模块
-- 验证与实际微信版本的兼容性
-- 安装依赖: `pip install -e ".[dev,build]"`
-
-
-```markdown
-## Session N — YYYY-MM-DD
+## Session 3 — 2026-06-04
 
 ### Context
-(本轮开始时的项目状态)
+
+- 重新审视项目状态，代码已全部编写但未经任何验证
+- 环境问题：Poetry 默认创建虚拟环境，与 conda 环境冲突
 
 ### Completed
-- [x] 完成的任务
+
+- [x] 修复 Poetry 环境问题 — `poetry config virtualenvs.create false`，删除多余虚拟环境
+- [x] `poetry install` 成功安装 26 个依赖到 conda wechat_bill 环境
+- [x] **项目审计** — 逐文件审查 13 个模块 + pyproject.toml + .spec + environment.yml
+- [x] 更新 `task_plan.md` — 新增 Phase 10 测试体系，标记验证阻塞项
+- [x] 更新 `findings.md` — 新增 F-006 项目审计、F-007 技术债务
+- [x] 更新 `progress.md` — 本会话日志
 
 ### Decisions
-- 做出的决策及理由
 
-### Blockers
-- 遇到的问题和阻塞
+- conda + poetry 混合管理，poetry 不创建虚拟环境
+- 新增 Phase 10: 测试体系为当前最高优先级
+- 三个 🔴 标记项 (解密验证、解析验证、测试覆盖) 为当前阻塞
 
-### Next Steps
-- 下一步计划
-```
+### Key Findings (本次审计)
+
+| # | 发现 | 严重度 |
+|---|------|--------|
+| 1 | 13 个模块零测试覆盖 | 🔴 |
+| 2 | 解密密钥派生 `md5(wxid + "0x00000000")` 未验证 | 🔴 |
+| 3 | 解析器 6 种正则模板未在真数据上验证 | 🔴 |
+| 4 | PyInstaller 打包未执行过 | 🟡 |
+| 5 | reader.py 泛用性不足（硬假设 rowid/content 列） | 🟡 |
+
+### Next Steps (建议顺序)
+
+1. **Phase 2.4** → 用实际微信账号验证解密算法是否可用
+2. **Phase 3.3** → 收集实际微信支付消息验证解析模板
+3. **Phase 10** → 补充测试体系 (tests/ 目录 + 各模块测试)
+4. **Phase 8.2** → PyInstaller 打包验证
+5. **Phase 9** → 文档
